@@ -336,7 +336,7 @@ function updateBall(T) {
 function drawAt(T) {
   const t = S.frames.t, k0 = Math.max(0, bsearch(t, T));
   S.slots.forEach((s, i) => { if (!s.on) { rigs[i].g.visible = false; return; } const [row, rk] = slotAt(S.frames.slots[i], k0, T); poseRig(rigs[i], row, rk); });
-  updateTrails(k0, T); updateBall(T); updateFloorRoutes(T);
+  updateTrails(k0, T); updateBall(T); updateFloorRoutes(T); drawMini(T);
   const h = S.hits.findIndex((x, i) => x.t <= T + 0.02 && (i === S.hits.length - 1 || S.hits[i + 1].t > T + 0.02));
   if (h !== lastHit) { lastHit = h; document.querySelectorAll('#hittbl tr.cur').forEach(r => r.classList.remove('cur')); const r = document.querySelector(`#hittbl tr[data-i="${h}"]`); if (r) { r.classList.add('cur'); if ($('hitpanel').style.display !== 'none') r.scrollIntoView({block: 'nearest'}); } }
 }
@@ -541,3 +541,55 @@ for (const m of document.querySelectorAll('#bar .menu')) {
   };
 }
 addEventListener('click', e => { if (!e.target.closest('#bar .menu')) document.querySelectorAll('#bar .menu.open').forEach(o => o.classList.remove('open')); });
+
+/* ---------- 小地圖 (mini-map), same drawing as the analysis tool: players' spots, the shots of the last 5 s as arrows from the
+   hitter's spot to where the shot went (hitter's colour, fading), yellow ✕ = landing. Drag it anywhere over the 3D view
+   (kept as a fraction of the view), double-click → back to the bottom-left corner; 顯示 ▾ → 小地圖 hides / shows it. ---------- */
+const mini = $('mini'), mx = mini.getContext('2d');
+function drawMini(T) {
+  if (!S || mini.style.display === 'none') return;
+  const w = mini.width, h = mini.height, pad = 8, sw = w - 2 * pad, sh = h - 2 * pad;
+  mx.clearRect(0, 0, w, h); mx.fillStyle = '#2f7d4f'; mx.fillRect(pad, pad, sw, sh); mx.strokeStyle = '#fff'; mx.lineWidth = 1;
+  const X = x => pad + x / CW * sw, Y = y => pad + (1 - y / CL) * sh;   // far at top
+  const L = (a, b, c, d) => { mx.beginPath(); mx.moveTo(X(a), Y(b)); mx.lineTo(X(c), Y(d)); mx.stroke(); };
+  mx.strokeRect(pad, pad, sw, sh); L(sx, 0, sx, CL); L(CW - sx, 0, CW - sx, CL); L(0, NETY, CW, NETY);
+  L(0, NETY - 1.98, CW, NETY - 1.98); L(0, NETY + 1.98, CW, NETY + 1.98); L(CW / 2, 0, CW / 2, NETY - 1.98); L(CW / 2, NETY + 1.98, CW / 2, CL);
+  L(0, .76, CW, .76); L(0, CL - .76, CW, CL - .76);
+  const hex = c => '#' + c.toString(16).padStart(6, '0'), k = Math.max(0, bsearch(S.frames.t, T));
+  for (const r of S.routes || []) {
+    const age = T - r.t, sl = S.slots[r.slot]; if (age < 0 || age > 5 || !sl || !r.s || !r.e) continue;
+    mx.globalAlpha = Math.max(0.2, 1 - age / 5); const col = hex(sl.col);
+    const x0 = X(r.s[0]), y0 = Y(r.s[1]), x1 = X(r.e[0]), y1 = Y(r.e[1]), a = Math.atan2(y1 - y0, x1 - x0);
+    mx.strokeStyle = col; mx.lineWidth = 1.6; mx.beginPath(); mx.moveTo(x0, y0); mx.lineTo(x1, y1); mx.stroke();
+    mx.fillStyle = col; mx.beginPath(); mx.moveTo(x1, y1); mx.lineTo(x1 - 7 * Math.cos(a - 0.4), y1 - 7 * Math.sin(a - 0.4)); mx.lineTo(x1 - 7 * Math.cos(a + 0.4), y1 - 7 * Math.sin(a + 0.4)); mx.fill();
+    if (r.land) { mx.strokeStyle = '#e8ff4a'; mx.lineWidth = 2; mx.beginPath(); mx.moveTo(x1 - 4, y1 - 4); mx.lineTo(x1 + 4, y1 + 4); mx.moveTo(x1 + 4, y1 - 4); mx.lineTo(x1 - 4, y1 + 4); mx.stroke(); }
+    mx.globalAlpha = 1;
+  }
+  S.slots.forEach((s, i) => {
+    if (!s.on) return; const f = S.frames.slots[i].f; let row = null;
+    for (let d = 0; d < 6 && k - d >= 0; d++) if (f[k - d]) { row = f[k - d]; break; }
+    if (!row) return;
+    mx.beginPath(); mx.arc(X(row[0] / 1000), Y(row[1] / 1000), 5, 0, 7); mx.fillStyle = hex(s.col); mx.fill(); mx.strokeStyle = '#000'; mx.lineWidth = 1; mx.stroke();
+  });
+}
+const lsGetM = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSetM = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+let showMini = lsGetM('miniOn') !== '0', miniPos = null;
+try { miniPos = JSON.parse(lsGetM('miniPos') || 'null'); } catch (e) {}
+function placeMini() {
+  mini.style.display = showMini ? '' : 'none'; $('minibtn').classList.toggle('on', showMini);
+  const box = $('p3d').getBoundingClientRect();
+  if (!miniPos || !box.width) { mini.style.left = ''; mini.style.top = ''; mini.style.bottom = ''; return; }
+  const w = mini.offsetWidth || 120, h = mini.offsetHeight || 260;
+  mini.style.left = Math.round(Math.min(Math.max(0, miniPos[0] * box.width), box.width - w)) + 'px';
+  mini.style.top = Math.round(Math.min(Math.max(0, miniPos[1] * box.height), box.height - h)) + 'px'; mini.style.bottom = 'auto';
+}
+$('minibtn').onclick = () => { showMini = !showMini; lsSetM('miniOn', showMini ? '1' : '0'); placeMini(); lastT = -1; };
+mini.addEventListener('pointerdown', e => {
+  e.preventDefault(); e.stopPropagation(); mini.setPointerCapture(e.pointerId); mini.classList.add('drag');
+  const box = $('p3d').getBoundingClientRect(), r = mini.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top;
+  const move = ev => { miniPos = [(ev.clientX - ox - box.left) / box.width, (ev.clientY - oy - box.top) / box.height]; placeMini(); };
+  const up = () => { mini.classList.remove('drag'); mini.removeEventListener('pointermove', move); mini.removeEventListener('pointerup', up); if (miniPos) lsSetM('miniPos', JSON.stringify(miniPos)); };
+  mini.addEventListener('pointermove', move); mini.addEventListener('pointerup', up);
+});
+mini.addEventListener('dblclick', e => { e.stopPropagation(); miniPos = null; lsSetM('miniPos', null); placeMini(); });
+addEventListener('resize', placeMini); placeMini();
