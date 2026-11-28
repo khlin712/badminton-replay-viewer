@@ -204,6 +204,8 @@ function writeRibbon(geo, m, c) {
   geo.setDrawRange(0, v); pos.needsUpdate = col.needsUpdate = true;
 }
 const TRAIL_MAX = 8000, TRAIL_RECENT = 5;
+// 軌跡 button cycles 近 5 秒 → 全部 → 關閉 (as in the tool); 'all' fades older parts but never below 35 % (remembered per browser)
+let trailMode = (() => { try { const v = localStorage.getItem('trailMode'); return v === 'all' || v === 'off' ? v : 'recent'; } catch (e) { return 'recent'; } })();
 let rigs = [];
 function makeRig(col) {
   const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({color: col, roughness: .5});
@@ -279,11 +281,12 @@ function updateTrails(k0, T) {
     const rig = rigs[i], tr = rig.trail; tr.visible = showTrail && s.on; if (!tr.visible) return;
     const pos = tr.geometry.attributes.position, col = tr.geometry.attributes.color, c = new THREE.Color(s.col), f = S.frames.slots[i].f, t = S.frames.t;
     let m = 0, prev = null;
-    for (let n = Math.max(0, bsearch(t, T - TRAIL_RECENT)); n <= k0 && m < TRAIL_MAX; n++) {
+    const recent = trailMode === 'recent';
+    for (let n = recent ? Math.max(0, bsearch(t, T - TRAIL_RECENT)) : Math.max(0, k0 - (TRAIL_MAX >> 1) + 2); n <= k0 && m < TRAIL_MAX; n++) {
       const row = f[n]; if (!row) { prev = null; continue; }
       const x = row[0] / 1000, y = row[1] / 1000;
-      if (prev && t[n] - prev.t < 0.6 && t[n] >= T - TRAIL_RECENT) for (const [X, Y, tt] of [[prev.x, prev.y, prev.t], [x, y, t[n]]]) {
-        TRAIL_P[2 * m] = X; TRAIL_P[2 * m + 1] = Y; TRAIL_A[m] = Math.max(0, 1 - (T - tt) / TRAIL_RECENT) ** 0.7; m++;
+      if (prev && t[n] - prev.t < 0.6 && (!recent || t[n] >= T - TRAIL_RECENT)) for (const [X, Y, tt] of [[prev.x, prev.y, prev.t], [x, y, t[n]]]) {
+        TRAIL_P[2 * m] = X; TRAIL_P[2 * m + 1] = Y; TRAIL_A[m] = recent ? Math.max(0, 1 - (T - tt) / TRAIL_RECENT) ** 0.7 : 0.35 + 0.65 * Math.exp(-(T - tt) / 3); m++;
       }
       prev = {x, y, t: t[n]};
     }
@@ -498,7 +501,8 @@ $('seek').addEventListener('pointerdown', () => { scrubbing = true; }); addEvent
 document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { clock.rate = +b.dataset.r; document.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('on', x === b)); });
 $('viewsel').onchange = e => { setView(e.target.value); e.target.blur(); };
 const toggle = (id, get, set) => { $(id).onclick = () => { set(!get()); $(id).classList.toggle('on', get()); lastT = -1; }; };
-toggle('trailbtn', () => showTrail, v => showTrail = v); toggle('ballbtn', () => showBall, v => showBall = v); toggle('racketbtn', () => showRacket, v => showRacket = v);
+{ const TL = {recent: '軌跡：近 5 秒', all: '軌跡：全部', off: '軌跡：關閉'}, setT = () => { showTrail = trailMode !== 'off'; $('trailbtn').textContent = TL[trailMode]; $('trailbtn').classList.toggle('on', showTrail); };
+  setT(); $('trailbtn').onclick = () => { trailMode = trailMode === 'recent' ? 'all' : trailMode === 'all' ? 'off' : 'recent'; try { localStorage.setItem('trailMode', trailMode); } catch (e) {} setT(); lastT = -1; }; } toggle('ballbtn', () => showBall, v => showBall = v); toggle('racketbtn', () => showRacket, v => showRacket = v);
 toggle('routebtn', () => showRoutes, v => { showRoutes = v; try { localStorage.setItem('floorRoutes', v ? '1' : '0'); } catch (e) {} }); $('routebtn').classList.toggle('on', showRoutes);
 { const setFig = () => { $('figbtn').textContent = '人物：' + FIG_STYLES.find(f => f[0] === figStyle)[1]; };
   setFig(); $('figbtn').onclick = () => { const k = FIG_STYLES.findIndex(f => f[0] === figStyle); figStyle = FIG_STYLES[(k + 1) % FIG_STYLES.length][0];
@@ -523,3 +527,17 @@ function loop() {
 loop();
 refreshButtons();
 window.__player = {setData, setVideo, start, get state() { return {data: !!S, video: !!videoFile, started, check: vidCheck, view}; }, get S() { return S; }, clock, setView};
+
+// 顯示 ▾ menu: the button opens the list above the bar (kept inside the window); it stays open while switching, a click outside closes it
+for (const m of document.querySelectorAll('#bar .menu')) {
+  const pop = m.querySelector('.mpop');
+  m.querySelector('.mbtn').onclick = e => {
+    e.stopPropagation(); const open = !m.classList.contains('open');
+    document.querySelectorAll('#bar .menu.open').forEach(o => o.classList.remove('open'));
+    if (!open) return;
+    m.classList.add('open'); pop.style.left = '0'; pop.style.right = 'auto';
+    if (pop.getBoundingClientRect().right > innerWidth - 8) { pop.style.left = 'auto'; pop.style.right = '0'; }
+    if (pop.getBoundingClientRect().left < 8) { pop.style.left = '0'; pop.style.right = 'auto'; }
+  };
+}
+addEventListener('click', e => { if (!e.target.closest('#bar .menu')) document.querySelectorAll('#bar .menu.open').forEach(o => o.classList.remove('open')); });

@@ -59,3 +59,10 @@ button.on{background:var(--acc);color:#111;border-color:var(--acc);font-weight:6
 }
 
 .modetag{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;font-size:11px;vertical-align:2px;border:1px solid #555;color:#ccc}.modetag.fast{border-color:#4aa3ff;color:#7cc0ff}.modetag.precise{border-color:#e8b84a;color:#f0c860}.modetag:empty{display:none}
+
+/* 顯示 ▾ menu: opens above the bar, stays open while switching; a click outside closes it */
+.menu{position:relative;display:inline-block}
+.menu .mpop{display:none;position:absolute;bottom:calc(100% + 6px);left:0;min-width:170px;max-width:calc(100vw - 16px);flex-direction:column;gap:4px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0009;z-index:40}
+.menu.open .mpop{display:flex}.menu.open>.mbtn{border-color:var(--acc)}
+.menu .mpop>button{width:100%;text-align:left;white-space:nowrap}
+.menu .mpop .mhead{font-size:11px;color:var(--mute);padding:6px 4px 0;white-space:nowrap}
