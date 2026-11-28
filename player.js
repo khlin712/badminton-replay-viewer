@@ -428,8 +428,18 @@ async function setData(file) {
   const el = $('dstatus'); el.className = 'mute'; el.textContent = '讀取中…';
   try { S = await readFile3d(file); el.className = 'ok'; el.textContent = `✓ ${S.title}（${modeName(S)}・${S.duration.toFixed(1)} 秒，${mbs(file.size)}）`; }
   catch (e) { S = null; el.className = 'warn'; el.textContent = '⚠ ' + (e.message || e); }
+  // 複製影片檔名: the original video's file name without its extension (newer files carry it; else the 3D file's own name,
+  // which the exporter names after the video unless it was renamed) — paste it into a folder's search box to find the video
+  vnName = S ? (S.videoName || file.name.replace(/\.(badm3d|gz)$/i, '').replace(/\.badm3d$/i, '')) : '';
+  $('vnrow').style.display = vnName ? '' : 'none'; $('vnhint').textContent = vnName ? `「${vnName}」` : '';
   refreshButtons(); checkVideo();
 }
+let vnName = '';
+$('copyvname').onclick = async () => {
+  const b = $('copyvname'), done = ok => { b.textContent = ok ? '✓ 已複製' : '請手動選取右邊的檔名複製'; setTimeout(() => { b.textContent = '複製影片檔名'; }, 1800); };
+  try { await navigator.clipboard.writeText(vnName); done(true); }
+  catch (e) { try { const t = document.createElement('textarea'); t.value = vnName; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); done(ok); } catch (e2) { done(false); } }
+};
 function setVideo(file) {
   if (blobUrl) URL.revokeObjectURL(blobUrl);
   videoFile = file; blobUrl = URL.createObjectURL(file); $('vname').textContent = `${file.name}（${mbs(file.size)}）`; refreshButtons(); checkVideo();

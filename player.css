@@ -69,3 +69,4 @@ button.on{background:var(--acc);color:#111;border-color:var(--acc);font-weight:6
 /* mini-map over the 3D view: bottom-left by default, draggable */
 #mini{position:absolute;left:10px;bottom:10px;width:120px;height:260px;background:#000a;border-radius:6px;cursor:grab;touch-action:none;z-index:2}#mini.drag{cursor:grabbing;outline:1px solid #fff6}
 @media (max-width:700px){#mini{width:72px;height:156px;left:6px;bottom:6px}}
+#vnrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#landing .card #vnrow button{align-self:center;padding:7px 12px;font-size:13px}#vnhint{user-select:all;-webkit-user-select:all}

@@ -12,7 +12,7 @@
 <div id="landing"><div class="box">
   <h1>羽球 3D 回放對照</h1>
   <p>把場館給你的 <b>3D 檔（.badm3d）</b>，和你拿到的<b>原始影片</b>放在一起：左邊 3D、右邊影片同步播放，3D 可以用手拖曳、縮放，從任何角度看整個球場，也能疊回影片上。<br><b>檔案只在你自己的裝置上讀取，不會上傳到任何地方。</b>這個網站只負責播放，沒有分析功能。</p>
-  <div class="card" id="c1"><b>① 3D 檔（.badm3d）</b><button id="pickdata">選擇檔案</button><input id="filedata" type="file" accept=".badm3d,.gz,application/gzip" hidden><div id="dstatus" class="mute"></div></div>
+  <div class="card" id="c1"><b>① 3D 檔（.badm3d）</b><button id="pickdata">選擇檔案</button><input id="filedata" type="file" accept=".badm3d,.gz,application/gzip" hidden><div id="dstatus" class="mute"></div><div id="vnrow" style="display:none"><button id="copyvname" title="複製原始影片的檔名（不含副檔名），貼到檔案夾或「檔案」App 的搜尋框就能找到這支影片">複製影片檔名</button><span id="vnhint" class="mute"></span></div></div>
   <div class="card" id="c2"><b>② 原始影片（選填）</b><button id="pickvideo">選擇影片</button><input id="filevideo" type="file" accept="video/*,.mov,.mp4,.m4v,.webm" hidden><div id="vname" class="mute"></div><div id="vstatus" class="mute"></div></div>
   <button id="gobtn" disabled>先選 3D 檔</button>
   <small>影片必須是<b>製作 3D 檔時用的同一支檔案</b>（不是另外拍的）。也可以直接把兩個檔案拖進這個視窗。</small>
