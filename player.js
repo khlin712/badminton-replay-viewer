@@ -471,6 +471,7 @@ function start() {
   if (hasVideo) attachVideo();
   fitBar(); layout(); drawTicks(); setView('orbit'); lastHit = -2;
   refreshAddVid();
+  $('ovbtn').style.display = S.demos && S.demos.length ? '' : 'none';      // 動作疊圖: only when the venue put demos in the file
 }
 // the original video beside the 3D: at the start, or added later from the player (＋ 加入影片) without reloading
 function attachVideo() {
@@ -517,6 +518,10 @@ toggle('routebtn', () => showRoutes, v => { showRoutes = v; try { localStorage.s
 { const setFig = () => { $('figbtn').textContent = '人物：' + FIG_STYLES.find(f => f[0] === figStyle)[1]; };
   setFig(); $('figbtn').onclick = () => { const k = FIG_STYLES.findIndex(f => f[0] === figStyle); figStyle = FIG_STYLES[(k + 1) % FIG_STYLES.length][0];
     try { localStorage.setItem('figStyle', figStyle); } catch (e) {} setFig(); lastT = -1; }; }
+// 動作疊圖 (overlay.js, loaded on first use): the replay pauses; the overlay opens on the shot nearest the current time
+$('ovbtn').onclick = async () => { clock.pause(); $('play').textContent = '▶ 播放'; $('ovbtn').classList.add('on');
+  try { (await import('./overlay.js?v=b3d5a711fa')).openOverlay(S, clock.t, () => { $('ovbtn').classList.remove('on'); lastT = -1; }); }
+  catch (e) { $('ovbtn').classList.remove('on'); banner('動作疊圖載入失敗：' + (e.message || e)); } };
 $('hitsbtn').onclick = () => { const p = $('hitpanel'), on = p.style.display === 'none'; p.style.display = on ? '' : 'none'; $('hitsbtn').classList.toggle('on', on); lastHit = -2; };
 $('tacbtn').onclick = () => { const p = $('tacpanel'), on = p.style.display === 'none'; p.style.display = on ? '' : 'none'; $('tacbtn').classList.toggle('on', on); };
 $('hpclose').onclick = () => { $('hitpanel').style.display = 'none'; $('hitsbtn').classList.remove('on'); }; $('tacclose').onclick = () => { $('tacpanel').style.display = 'none'; $('tacbtn').classList.remove('on'); };
